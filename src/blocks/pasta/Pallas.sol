@@ -5,68 +5,68 @@
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 // The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-import "src/Field.sol";
+import "src/Utilities.sol";
 
 pragma solidity ^0.8.16;
 
-library Vesta {
+library Pallas {
     //
-    // Vesta curve is a short Weierstrass curve with Basefield F_p and ScalarField F_r for:
-    //   p = 28948022309329048855892746252171976963363056481941647379679742748393362948097
-    //   r = 28948022309329048855892746252171976963363056481941560715954676764349967630337
-    // Vesta curve has the equation:
+    // Pallas curve:
+    //   p = 28948022309329048855892746252171976963363056481941560715954676764349967630337
+    //   r = 28948022309329048855892746252171976963363056481941647379679742748393362948097
+    // E has the equation:
     //   E: y^2 = x^3 + 5
 
-    uint256 public constant P_MOD = 28948022309329048855892746252171976963363056481941647379679742748393362948097;
-    uint256 public constant R_MOD = 28948022309329048855892746252171976963363056481941560715954676764349967630337;
-    // 3/2 mod p
-    uint256 private constant _THREE_OVER_TWO =
-        14474011154664524427946373126085988481681528240970823689839871374196681474050;
+    uint256 public constant P_MOD = 28948022309329048855892746252171976963363056481941560715954676764349967630337;
+    uint256 public constant R_MOD = 28948022309329048855892746252171976963363056481941647379679742748393362948097;
 
-    struct VestaAffinePoint {
+    uint256 private constant _THREE_OVER_TWO =
+        14474011154664524427946373126085988481681528240970780357977338382174983815170;
+
+    struct PallasAffinePoint {
         uint256 x;
         uint256 y;
     }
 
-    struct VestaProjectivePoint {
+    struct PallasProjectivePoint {
         uint256 x;
         uint256 y;
         uint256 z;
     }
 
-    /// @return the generator
+    /// @return the affine generator
     // solhint-disable-next-line func-name-mixedcase
-    function AffineGenerator() internal pure returns (VestaAffinePoint memory) {
-        return VestaAffinePoint(P_MOD - 1, 2);
+    function AffineGenerator() internal pure returns (PallasAffinePoint memory) {
+        return PallasAffinePoint(P_MOD - 1, 2);
     }
 
-    /// @return the generator
+    /// @return the projective generator
     // solhint-disable-next-line func-name-mixedcase
-    function ProjectiveGenerator() internal pure returns (VestaProjectivePoint memory) {
-        return VestaProjectivePoint(P_MOD - 1, 2, 1);
+    function ProjectiveGenerator() internal pure returns (PallasProjectivePoint memory) {
+        return PallasProjectivePoint(P_MOD - 1, 2, 1);
     }
 
-    function AffineInfinity() internal pure returns (VestaAffinePoint memory) {
-        return VestaAffinePoint(0, 0);
+    function AffineInfinity() internal pure returns (PallasAffinePoint memory) {
+        return PallasAffinePoint(0, 0);
     }
 
-    function ProjectiveInfinity() internal pure returns (VestaProjectivePoint memory) {
-        return VestaProjectivePoint(1, 1, 0);
+    function ProjectiveInfinity() internal pure returns (PallasProjectivePoint memory) {
+        return PallasProjectivePoint(1, 1, 0);
     }
 
     /// @return the convert an affine point into projective
     // solhint-disable-next-line func-name-mixedcase
-    function IntoProjective(VestaAffinePoint memory point) internal pure returns (VestaProjectivePoint memory) {
+    function IntoProjective(PallasAffinePoint memory point) internal pure returns (PallasProjectivePoint memory) {
         if (isInfinity(point)) {
             return ProjectiveInfinity();
         }
 
-        return VestaProjectivePoint(point.x, point.y, 1);
+        return PallasProjectivePoint(point.x, point.y, 1);
     }
 
     /// @return the convert a projective point into affine
     // solhint-disable-next-line func-name-mixedcase
-    function IntoAffine(VestaProjectivePoint memory point) internal view returns (VestaAffinePoint memory) {
+    function IntoAffine(PallasProjectivePoint memory point) internal view returns (PallasAffinePoint memory) {
         if (isInfinity(point)) {
             return AffineInfinity();
         }
@@ -77,14 +77,14 @@ library Vesta {
         zinv2 = mulmod(zinv, zinv2, P_MOD);
         uint256 y = mulmod(point.y, zinv2, P_MOD);
 
-        return VestaAffinePoint(x, y);
+        return PallasAffinePoint(x, y);
     }
 
-    /// @dev check if a VestaAffinePoint is Infinity
-    /// @notice (0, 0) VestaAffinePoint of Infinity,
+    /// @dev check if a PallasAffinePoint is Infinity
+    /// @notice precompile bn256Add at address(6) takes (0, 0) as PallasAffinePoint of Infinity,
     /// some crypto libraries (such as arkwork) uses a boolean flag to mark PoI, and
     /// just use (0, 1) as affine coordinates (not on curve) to represents PoI.
-    function isInfinity(VestaAffinePoint memory point) internal pure returns (bool result) {
+    function isInfinity(PallasAffinePoint memory point) internal pure returns (bool result) {
         assembly {
             let x := mload(point)
             let y := mload(add(point, 0x20))
@@ -92,11 +92,11 @@ library Vesta {
         }
     }
 
-    /// @dev check if a VestaProjectivePoint is Infinity
-    /// @notice (0, 0, 0) VestaProjectivePoint of Infinity,
+    /// @dev check if a PallasProjectivePoint is Infinity
+    /// @notice (0, 1, 0) PallasProjectivePoint of Infinity,
     /// some crypto libraries (such as arkwork) uses a boolean flag to mark PoI, and
     /// just use (0, 1, 0) as affine coordinates (not on curve) to represents PoI.
-    function isInfinity(VestaProjectivePoint memory point) internal pure returns (bool result) {
+    function isInfinity(PallasProjectivePoint memory point) internal pure returns (bool result) {
         assembly {
             let x := mload(point)
             let y := mload(add(point, 0x20))
@@ -106,19 +106,19 @@ library Vesta {
     }
 
     /// @return r the negation of p, i.e. p.add(p.negate()) should be zero.
-    function negate(VestaAffinePoint memory p) internal pure returns (VestaAffinePoint memory) {
+    function negate(PallasAffinePoint memory p) internal pure returns (PallasAffinePoint memory) {
         if (isInfinity(p)) {
             return p;
         }
-        return VestaAffinePoint(p.x, P_MOD - (p.y % P_MOD));
+        return PallasAffinePoint(p.x, P_MOD - (p.y % P_MOD));
     }
 
     /// @return r the negation of p, i.e. p.add(p.negate()) should be zero.
-    function negate(VestaProjectivePoint memory p) internal pure returns (VestaProjectivePoint memory) {
+    function negate(PallasProjectivePoint memory p) internal pure returns (PallasProjectivePoint memory) {
         if (isInfinity(p)) {
             return p;
         }
-        return VestaProjectivePoint(p.x, P_MOD - (p.y % P_MOD), p.z);
+        return PallasProjectivePoint(p.x, P_MOD - (p.y % P_MOD), p.z);
     }
 
     /// @return res = -fr the negation of base field element.
@@ -132,7 +132,7 @@ library Vesta {
     }
 
     /// @return 2*point
-    function double(VestaProjectivePoint memory point) internal pure returns (VestaProjectivePoint memory) {
+    function double(PallasProjectivePoint memory point) internal pure returns (PallasProjectivePoint memory) {
         if (isInfinity(point)) {
             return point;
         }
@@ -176,11 +176,10 @@ library Vesta {
             y := addmod(y, sub(P_MOD, mulmod(c, 8, P_MOD)), P_MOD)
         }
 
-        return VestaProjectivePoint(x, y, z);
+        return PallasProjectivePoint(x, y, z);
     }
 
-    /// @return 2*point
-    function double(VestaAffinePoint memory point) internal view returns (VestaAffinePoint memory) {
+    function double(PallasAffinePoint memory point) internal view returns (PallasAffinePoint memory) {
         if (isInfinity(point)) {
             return point;
         }
@@ -215,14 +214,14 @@ library Vesta {
             yPrime := mod(yPrime, P_MOD)
         }
 
-        return VestaAffinePoint(xPrime, yPrime);
+        return PallasAffinePoint(xPrime, yPrime);
     }
 
-    /// @return r the sum of two VestaAffinePoints
-    function add(VestaAffinePoint memory p1, VestaAffinePoint memory p2)
+    /// @return r the sum of two PallasAffinePoints
+    function add(PallasAffinePoint memory p1, PallasAffinePoint memory p2)
         internal
         view
-        returns (VestaAffinePoint memory)
+        returns (PallasAffinePoint memory)
     {
         if (isInfinity(p1)) {
             return p2;
@@ -273,14 +272,14 @@ library Vesta {
             y3 := mod(y3, P_MOD)
         }
 
-        return VestaAffinePoint(x3, y3);
+        return PallasAffinePoint(x3, y3);
     }
 
-    /// @return r the sum of two VestaAffinePoints
-    function add(VestaProjectivePoint memory p1, VestaProjectivePoint memory p2)
+    /// @return r the sum of two PallasProjectivePoints
+    function add(PallasProjectivePoint memory p1, PallasProjectivePoint memory p2)
         internal
         pure
-        returns (VestaProjectivePoint memory)
+        returns (PallasProjectivePoint memory)
     {
         if (isInfinity(p1)) {
             return p2;
@@ -371,16 +370,16 @@ library Vesta {
         //     z3 := mulmod(z3, add(u2, sub(P_MOD, u1)), P_MOD)
         // }
 
-        return VestaProjectivePoint(x3, y3, z3);
+        return PallasProjectivePoint(x3, y3, z3);
     }
 
-    /// @return r the product of a VestaAffinePoint and a scalar, i.e.
-    /// p == p.mul(1) and p.add(p) == p.mul(2) for all VestaAffinePoints p.
-    function scalarMul(VestaAffinePoint memory p, uint256 s) internal view returns (VestaAffinePoint memory r) {
+    /// @return r the product of a PallasAffinePoint on Pallas and a scalar, i.e.
+    /// p == p.mul(1) and p.add(p) == p.mul(2) for all PallasAffinePoints p.
+    function scalarMul(PallasAffinePoint memory p, uint256 s) internal view returns (PallasAffinePoint memory r) {
         uint256 bit;
         uint256 i = 0;
-        VestaAffinePoint memory tmp = p;
-        r = VestaAffinePoint(0, 0);
+        PallasAffinePoint memory tmp = p;
+        r = PallasAffinePoint(0, 0);
 
         for (i = 0; i < 256; i++) {
             bit = s & 1;
@@ -392,16 +391,16 @@ library Vesta {
         }
     }
 
-    /// @return r the product of a VestaProjectivePoint and a scalar, i.e.
-    /// p == p.mul(1) and p.add(p) == p.mul(2) for all VestaProjectivePoint p.
-    function scalarMul(VestaProjectivePoint memory p, uint256 s)
+    /// @return r the product of a PallasProjectivePoint and a scalar, i.e.
+    /// p == p.mul(1) and p.add(p) == p.mul(2) for all PallasProjectivePoint p.
+    function scalarMul(PallasProjectivePoint memory p, uint256 s)
         internal
         pure
-        returns (VestaProjectivePoint memory r)
+        returns (PallasProjectivePoint memory r)
     {
         uint256 bit;
         uint256 i = 0;
-        VestaProjectivePoint memory tmp = p;
+        PallasProjectivePoint memory tmp = p;
         r = ProjectiveInfinity();
 
         for (i = 0; i < 256; i++) {
@@ -416,10 +415,10 @@ library Vesta {
 
     /// @dev Multi-scalar Mulitiplication (MSM)
     /// @return r = \Prod{B_i^s_i} where {s_i} are `scalars` and {B_i} are `bases`
-    function multiScalarMul(VestaAffinePoint[] memory bases, uint256[] memory scalars)
+    function multiScalarMul(PallasAffinePoint[] memory bases, uint256[] memory scalars)
         internal
         view
-        returns (VestaAffinePoint memory r)
+        returns (PallasAffinePoint memory r)
     {
         require(scalars.length == bases.length, "MSM error: length does not match");
 
@@ -437,9 +436,9 @@ library Vesta {
      *   y < p
      *   y^2 = x^3 + 5 mod p
      */
-    /// @dev validate VestaAffinePoint and check if it is on curve
+    /// @dev validate PallasAffinePoint and check if it is on curve
     /// @notice credit: Aztec, Spilsbury Holdings Ltd
-    function validateCurvePoint(VestaAffinePoint memory point) internal pure {
+    function validateCurvePoint(PallasAffinePoint memory point) internal pure {
         bool isWellFormed;
         uint256 p = P_MOD;
         assembly {
@@ -452,7 +451,7 @@ library Vesta {
                     eq(mulmod(y, y, p), addmod(mulmod(x, mulmod(x, x, p), p), 5, p))
                 )
         }
-        require(isWellFormed, "Vesta: invalid point");
+        require(isWellFormed, "Pallas: invalid point");
     }
 
     /// @dev Validate scalar field, revert if invalid (namely if fr > r_mod).
@@ -462,7 +461,7 @@ library Vesta {
         assembly {
             isValid := lt(fr, R_MOD)
         }
-        require(isValid, "Vesta: invalid scalar field");
+        require(isValid, "Pallas: invalid scalar field");
     }
 
     function fromLeBytesModOrder(bytes memory leBytes) internal pure returns (uint256 ret) {
@@ -473,12 +472,12 @@ library Vesta {
         }
     }
 
-    /// @dev Check if y-coordinate of VestaAffinePoint is negative.
-    function isYNegative(VestaAffinePoint memory point) internal pure returns (bool) {
+    /// @dev Check if y-coordinate of PallasAffinePoint is negative.
+    function isYNegative(PallasAffinePoint memory point) internal pure returns (bool) {
         return point.y < P_MOD / 2;
     }
 
-    function fromBytes(bytes32 compressed_x_coord) public view returns (VestaAffinePoint memory point) {
+    function fromBytes(bytes32 compressed_x_coord) public view returns (PallasAffinePoint memory point) {
         uint8 y_sign = uint8(compressed_x_coord[31]) >> 7;
 
         uint256 x_coord;
@@ -511,12 +510,12 @@ library Vesta {
         uint8 sign = ((uint8(y_coord & 0xff)) & 1);
 
         if ((y_sign ^ sign) == 1) {
-            y_coord = Vesta.negateBase(y_coord);
+            y_coord = Pallas.negateBase(y_coord);
         }
-        point = VestaAffinePoint(x_coord, y_coord);
+        point = PallasAffinePoint(x_coord, y_coord);
     }
 
-    function decompress(uint256 compressed_x_coord) public view returns (VestaAffinePoint memory point) {
+    function decompress(uint256 compressed_x_coord) public view returns (PallasAffinePoint memory point) {
         return fromBytes(bytes32(compressed_x_coord));
     }
 }
