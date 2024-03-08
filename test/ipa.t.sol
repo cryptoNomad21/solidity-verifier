@@ -37,25 +37,13 @@ contract IpaTest is Test {
         point[0] = 0x1fe29a0b699fa3cbc723126c4ad0e4a5f410c5f699f3599e92c4f0e99c1abd97;
         point[1] = 0x0ed4861fc966ff194c23744c2e6f63139211dc3550a28a9c8e0979427ff9c677;
 
-        Grumpkin.GrumpkinAffinePoint[] memory L_vec = new Grumpkin.GrumpkinAffinePoint[](2);
-        L_vec[0] = Grumpkin.GrumpkinAffinePoint(
-            0x1aedd46eb53cfded07f7c3710015340b8cb21983fe71d24f0e7d9f5ab4854e2d,
-            0x06d42154bbf58e193faa5443312aa938c3fc88648f1a0912d890ea1f7edc3ade
-        );
-        L_vec[1] = Grumpkin.GrumpkinAffinePoint(
-            0x1c95cbc06044e13eca63f164a8d2dbd3bfc7ed470dd244154e2ae5f83592b649,
-            0x0abde1d3428cfe8b21442f486b010f14042f5d84b54a811d06307104c4755a2c
-        );
+        uint256[] memory L_vec = new uint256[](2);
+        L_vec[0] = 0x1aedd46eb53cfded07f7c3710015340b8cb21983fe71d24f0e7d9f5ab4854e2d;
+        L_vec[1] = 0x1c95cbc06044e13eca63f164a8d2dbd3bfc7ed470dd244154e2ae5f83592b649;
 
-        Grumpkin.GrumpkinAffinePoint[] memory R_vec = new Grumpkin.GrumpkinAffinePoint[](2);
-        R_vec[0] = Grumpkin.GrumpkinAffinePoint(
-            0x2f1727ea1ac3c3862caa797261db6a9b0714f7d8e65adb97e5f4da457044ccfe,
-            0x185e59b83d3e903a804f6dcfd68a3e34b5cb9d048aca562e7e89c77b5c7db13e
-        );
-        R_vec[1] = Grumpkin.GrumpkinAffinePoint(
-            0x08adac48b78bbb3435da3efc7162332b5693f5db927e184c0d1faaeaaf60fdbd,
-            0x1770ed9ec1f5ed7815a86ec6a5acc1b66d6c89d9bbbb53a2663ce292f7fe48b0
-        );
+        uint256[] memory R_vec = new uint256[](2);
+        R_vec[0] = 0x2f1727ea1ac3c3862caa797261db6a9b0714f7d8e65adb97e5f4da457044ccfe;
+        R_vec[1] = 0x08adac48b78bbb3435da3efc7162332b5693f5db927e184c0d1faaeaaf60fdbd;
 
         uint256 a_hat = 0x144237bc694bfa4f625dab1f8bfc854e3e7b9a612027e16bcd840383d088e190;
 
